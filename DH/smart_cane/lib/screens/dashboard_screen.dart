@@ -26,6 +26,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   bool _isFallen = false;
   bool _isCaneConnected = true;
+  int _caneBattery = -1;
   bool? _lastIsElderlyOnline;
   bool? _lastIsElderlyGpsEnabled;
   bool? _lastIsElderlyBleEnabled;
@@ -83,6 +84,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (data['guardianDeviceId'] != myDeviceId) {
         if (mounted) Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const RoleSelectionScreen()));
         return;
+      }
+
+      if (data.containsKey('battery_percent')) {
+        _caneBattery = int.tryParse(data['battery_percent'].toString()) ?? -1;
       }
 
       setState(() {
@@ -515,7 +520,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(title: const Text('Giám Sát Vị Trí'), centerTitle: true),
+      appBar: AppBar(
+        title: const Text('Giám Sát Vị Trí'),
+        centerTitle: true,
+        actions: [
+          if (_caneBattery >= 0)
+            Padding(
+              padding: const EdgeInsets.only(right: 16.0),
+              child: Row(
+                children: [
+                  Icon(
+                    _caneBattery <= 20
+                        ? Icons.battery_alert
+                        : (_caneBattery <= 50 ? Icons.battery_3_bar : Icons.battery_full),
+                    color: _caneBattery <= 20
+                        ? colors.warningRed
+                        : (_caneBattery <= 50 ? Colors.orange : colors.primaryGreen),
+                    size: 22,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '$_caneBattery%',
+                    style: TextStyle(
+                      color: _caneBattery <= 20
+                          ? colors.warningRed
+                          : (_caneBattery <= 50 ? Colors.orange : colors.primaryGreen),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
       drawer: AppDrawer(
         roleName: 'Người Giám Hộ', 
         onManageDestination: _handleManageDestination,

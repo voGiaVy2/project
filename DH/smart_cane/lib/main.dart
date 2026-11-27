@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -160,11 +160,34 @@ void _startElderlyBackgroundLogic(ServiceInstance service, FlutterLocalNotificat
   Timer? emergencyTimer;
   String guardianPhone = '';
   BluetoothDevice? caneDevice;
+  BluetoothCharacteristic? caneFallChar;
+  BluetoothCharacteristic? caneBatteryChar;
+  int currentBatteryPercent = -1;
   bool isBleConnected = false;
   LatLng currentLocation = const LatLng(0, 0);
 
   final user = FirebaseAuth.instance.currentUser;
   if (user == null) return;
+
+  // Lắng nghe sự kiện TẮT BÁO ĐỘNG / HỦY NGÃ từ màn hình App
+  service.on('cancelFall').listen((event) async {
+    print("🛑 [BACKGROUND] Nguoi dung bam TAT BAO DONG tren App!");
+    isFalling = false;
+    emergencyTimer?.cancel();
+    service.invoke('updateState', {'isFalling': false});
+    FirebaseDatabase.instance.ref('users/${user.uid}').update({'is_falling': false});
+    FlutterRingtonePlayer().stop();
+
+    // Gửi lệnh "0" qua BLE để bảo cây gậy tắt còi ngay lập tức
+    if (caneFallChar != null && isBleConnected) {
+      try {
+        await caneFallChar!.write([48]); // '0' trong ASCII = 48
+        print("✅ [BACKGROUND] Da gui lenh '0' xuong cay gay de tat coi!");
+      } catch (e) {
+        print("❌ [BACKGROUND] Loi khi gui lenh tat coi xuong gay: $e");
+      }
+    }
+  });
 
   void _updateBleStatus(bool status) {
     isBleConnected = status;
@@ -343,14 +366,41 @@ void _startElderlyBackgroundLogic(ServiceInstance service, FlutterLocalNotificat
             if (s.uuid.toString() == "4fafc201-1fb5-459e-8fcc-c5c9c331914b") {
               for (BluetoothCharacteristic c in s.characteristics) {
                 if (c.uuid.toString() == "beb5483e-36e1-4688-b7f5-ea07361b26a9") {
+                  caneFallChar = c;
                   print("✅ [BACKGROUND] Đã đăng ký lắng nghe Té Ngã!");
                   await c.setNotifyValue(true);
                   
                   // Xóa listener cũ tránh rác bộ nhớ sau nhiều lần kết nối
                   characteristicSubscription?.cancel();
                   characteristicSubscription = c.lastValueStream.listen((value) {
-                    if (value.isNotEmpty && String.fromCharCodes(value) == "1") {
-                      handleFallDetected();
+                    if (value.isNotEmpty) {
+                      String msg = String.fromCharCodes(value);
+                      if (msg == "1") {
+                        handleFallDetected();
+                      } else if (msg == "0") {
+                        print("🔔 [BACKGROUND] Gậy gửi tín hiệu ĐÃ TẮT BÁO ĐỘNG ('0')");
+                        isFalling = false;
+                        emergencyTimer?.cancel();
+                        service.invoke('updateState', {'isFalling': false});
+                        FirebaseDatabase.instance.ref('users/${user.uid}').update({'is_falling': false});
+                        FlutterRingtonePlayer().stop();
+                      }
+                    }
+                  });
+                }
+                // Lắng nghe đặc tính % PIN từ gậy (mỗi 30 giây)
+                if (c.uuid.toString() == "beb5483e-36e1-4688-b7f5-ea07361b26a8") {
+                  caneBatteryChar = c;
+                  print("✅ [BACKGROUND] Đã đăng ký lắng nghe % PIN!");
+                  await c.setNotifyValue(true);
+                  c.lastValueStream.listen((value) {
+                    if (value.isNotEmpty) {
+                      String msg = String.fromCharCodes(value);
+                      int pct = int.tryParse(msg.trim()) ?? -1;
+                      print("🔋 [BACKGROUND] Pin gậy: $pct%");
+                      currentBatteryPercent = pct;
+                      service.invoke('updateState', {'batteryPercent': pct});
+                      FirebaseDatabase.instance.ref('users/${user.uid}').update({'battery_percent': pct});
                     }
                   });
                 }
@@ -472,6 +522,7 @@ void _startElderlyBackgroundLogic(ServiceInstance service, FlutterLocalNotificat
         'bleConnected': isBleConnected,
         'gpsEnabled': isGpsOn,
         'bleEnabled': isBleOn,
+        'batteryPercent': currentBatteryPercent,
       });
     });
 

@@ -26,6 +26,7 @@ class _ElderlyScreenState extends State<ElderlyScreen> {
   bool _isBleConnected = false;
   bool _isBleEnabled = false;
   bool _isGpsEnabled = false;
+  int _batteryPercent = -1;
   bool _isLoading = true;
   
   LatLng _currentLocation = const LatLng(0, 0);
@@ -71,6 +72,7 @@ class _ElderlyScreenState extends State<ElderlyScreen> {
           if (event['bleConnected'] != null) _isBleConnected = event['bleConnected'];
           if (event['gpsEnabled'] != null) _isGpsEnabled = event['gpsEnabled'];
           if (event['bleEnabled'] != null) _isBleEnabled = event['bleEnabled'];
+          if (event['batteryPercent'] != null) _batteryPercent = event['batteryPercent'];
           _isLoading = false; // Nhận được state thì tắt loading luôn
         });
       }
@@ -96,6 +98,14 @@ class _ElderlyScreenState extends State<ElderlyScreen> {
       if (data['elderlyDeviceId'] != myDeviceId) {
         if (mounted) Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const RoleSelectionScreen()));
         return;
+      }
+
+      if (data.containsKey('battery_percent')) {
+        if (mounted) {
+          setState(() {
+            _batteryPercent = int.tryParse(data['battery_percent'].toString()) ?? -1;
+          });
+        }
       }
 
       if (data.containsKey('latitude') && data.containsKey('longitude')) {
@@ -323,26 +333,49 @@ class _ElderlyScreenState extends State<ElderlyScreen> {
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
                   boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 20, offset: const Offset(0, -5))],
                 ),
-                padding: const EdgeInsets.all(20.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    // Trạng thái Ngã (Chỉ hiện khi bị ngã)
+                padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
+                    children: [
+                    // Trạng thái Ngã & Nút tắt còi / Hủy báo động
                     if (_isFalling)
                       Container(
-                        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 30),
+                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
                         margin: const EdgeInsets.only(bottom: 16),
                         decoration: BoxDecoration(
-                          color: colors.warningRed.withOpacity(0.1),
+                          color: colors.warningRed.withOpacity(0.12),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(color: colors.warningRed, width: 2),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        child: Column(
                           children: [
-                            Icon(Icons.warning_amber_rounded, size: 40, color: colors.warningRed),
-                            const SizedBox(width: 16),
-                            Text('ĐÃ TÉ NGÃ!', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: colors.warningRed)),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.warning_amber_rounded, size: 32, color: colors.warningRed),
+                                const SizedBox(width: 10),
+                                Text('PHÁT HIỆN TÉ NGÃ / SOS!', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: colors.warningRed)),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: () {
+                                  FlutterBackgroundService().invoke('cancelFall');
+                                  setState(() => _isFalling = false);
+                                },
+                                icon: const Icon(Icons.check_circle_outline, color: Colors.white, size: 22),
+                                label: const Text('TÔI AN TOÀN - TẮT CÒI NGAY', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: colors.primaryGreen,
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                  elevation: 3,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -395,6 +428,66 @@ class _ElderlyScreenState extends State<ElderlyScreen> {
                                   ),
                                 ),
                               ),
+                              // Battery status card
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+                                margin: const EdgeInsets.only(bottom: 12),
+                                decoration: BoxDecoration(
+                                  color: colors.cardColor,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: !_isBleConnected
+                                        ? Colors.grey.withOpacity(0.4)
+                                        : (_batteryPercent < 0
+                                            ? Colors.grey
+                                            : (_batteryPercent <= 20
+                                                ? colors.warningRed
+                                                : (_batteryPercent <= 50 ? Colors.orange : colors.primaryGreen))),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      !_isBleConnected
+                                          ? Icons.battery_unknown
+                                          : (_batteryPercent < 0
+                                              ? Icons.battery_unknown
+                                              : (_batteryPercent <= 20
+                                                  ? Icons.battery_alert
+                                                  : (_batteryPercent <= 50
+                                                      ? Icons.battery_3_bar
+                                                      : Icons.battery_full))),
+                                      color: !_isBleConnected
+                                          ? Colors.grey
+                                          : (_batteryPercent < 0
+                                              ? Colors.grey
+                                              : (_batteryPercent <= 20
+                                                  ? colors.warningRed
+                                                  : (_batteryPercent <= 50 ? Colors.orange : colors.primaryGreen))),
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        !_isBleConnected
+                                            ? 'Pin gậy: Chờ kết nối'
+                                            : (_batteryPercent < 0 ? 'Đang đọc pin gậy...' : 'Pin gậy: $_batteryPercent%'),
+                                        style: TextStyle(
+                                          color: !_isBleConnected
+                                              ? Colors.grey
+                                              : (_batteryPercent < 0
+                                                  ? Colors.grey
+                                                  : (_batteryPercent <= 20
+                                                      ? colors.warningRed
+                                                      : (_batteryPercent <= 50 ? Colors.orange : colors.primaryGreen))),
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                               // GPS status
                               GestureDetector(
                                 onTap: () {
@@ -403,7 +496,7 @@ class _ElderlyScreenState extends State<ElderlyScreen> {
                                   }
                                 },
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                                   decoration: BoxDecoration(
                                     color: colors.cardColor,
                                     borderRadius: BorderRadius.circular(16),
@@ -484,6 +577,7 @@ class _ElderlyScreenState extends State<ElderlyScreen> {
                       ],
                     ),
                     
+                    const SizedBox(height: 10),
                     // Nút đăng xuất và Tắt chạy ngầm
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -505,6 +599,7 @@ class _ElderlyScreenState extends State<ElderlyScreen> {
                     ),
                   ],
                 ),
+              ),
               ),
             ),
           ],

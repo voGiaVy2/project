@@ -1,0 +1,60 @@
+name: Build Flutter APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build & Release APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: |
+          cd DH/smart_cane
+          flutter pub get
+
+      - name: Build APK Release
+        run: |
+          cd DH/smart_cane
+          flutter build apk --release
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartCane-Release-APK
+          path: DH/smart_cane/build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Create or Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.1
+          name: "Smart Cane App v1.0.1 (Bản Có Đo Pin & Tắt Còi)"
+          body: |
+            ### Bản cập nhật Smart Cane App mới nhất:
+            - **Đo % pin gậy thông minh**: Nhận dữ liệu BLE từ ESP32 (cầu phân áp GPIO 5) và hiển thị trực quan cả trên màn hình Người Già & Giám Hộ.
+            - **Nút Tắt Còi / An Toàn**: Cho phép người già hoặc người nhà bấm "TÔI AN TOÀN - TẮT CÒI NGAY" để ngắt còi hú và motor rung từ xa.
+            - **Nút bấm khẩn cấp SOS**: Hỗ trợ nút vật lý GPIO 7 trên gậy hú còi khẩn cấp và toggle tắt báo động.
+            - **Cảm biến vật cản**: Rung theo nhịp 1s rung / 1s nghỉ.
+          files: DH/smart_cane/build/app/outputs/flutter-apk/app-release.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

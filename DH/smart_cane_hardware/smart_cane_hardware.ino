@@ -21,8 +21,9 @@ Adafruit_MPU6050 mpu;       // Đối tượng cảm biến gia tốc MPU6050
 bool mpuFound = false;      // Cờ ghi nhận MPU6050 đã tìm thấy hay chưa
 
 // Các đối tượng quản lý truyền thông Bluetooth Low Energy (BLE)
-BLEServer* pServer = NULL;                   // Con trỏ GATT Server
-BLECharacteristic* pCharacteristicFall = NULL; // Đặc tính gửi dữ liệu báo té ngã cho App
+BLEServer* pServer = NULL;                      // Con trỏ GATT Server
+BLECharacteristic* pCharacteristicFall = NULL;    // Đặc tính gửi dữ liệu báo té ngã cho App
+BLECharacteristic* pCharacteristicBattery = NULL; // Đặc tính gửi % pin cho App
 bool deviceConnected = false;                // Điện thoại có đang kết nối hay không
 bool oldDeviceConnected = false;             // Trạng thái kết nối chu kỳ trước
 
@@ -87,7 +88,28 @@ class FallCharCallbacks: public BLECharacteristicCallbacks {
 };
 
 // ==============================================================================
-// KHỐI 4: HÀM ĐO KHOẢNG CÁCH BẰNG CẢM BIẾN SIÊU ÂM HC-SR04
+// KHỐI 4: HÀM ĐỌC % PIN QUA CẦU PHÂN ÁP (GPIO 5) - LẤY TRUNG BÌNH 20 MẪU
+//   Mạch: Battery+ --> R1(100kΩ) --> GPIO5 --> R2(100kΩ) --> GND
+//   => Vbat = Vadc * 2  (vì R1=R2 nên hệ số phân áp = 0.5)
+//   => Pin Li-ion 18650: 3.0V (0%) -- 4.2V (100%)
+// ==============================================================================
+int getBatteryPercent() {
+  long sum = 0;
+  for (int i = 0; i < 20; i++) {
+    sum += analogRead(ADC_PIN);
+    delay(5);
+  }
+  float raw   = sum / 20.0f;
+  float vadc  = (raw / 4095.0f) * 3.3f;   // Điện áp tại chân GPIO5
+  float vbat  = vadc * 2.0f;               // Điện áp thực của pin (nhân 2 do R1=R2)
+  int   pct   = (int)((vbat - 3.0f) / (4.2f - 3.0f) * 100.0f);
+  if (pct < 0)   pct = 0;
+  if (pct > 100) pct = 100;
+  return pct;
+}
+
+// ==============================================================================
+// KHỐI 5: HÀM ĐO KHOẢNG CÁCH BẰNG CẢM BIẾN SIÊU ÂM HC-SR04
 // ==============================================================================
 float getDistanceCm() {
   noInterrupts();
@@ -143,13 +165,17 @@ void setup() {
   digitalWrite(HC_TRIG_PIN, LOW);
   pinMode(HC_ECHO_PIN, INPUT);
 
-  pinMode(0, INPUT_PULLUP); // Nút BOOT trên ESP32
+  pinMode(CANCEL_BTN_PIN, INPUT_PULLUP); // Nút BOOT trên ESP32: Tắt/Hủy báo động
+  pinMode(SOS_BUTTON_PIN, INPUT_PULLUP); // Nút bấm khẩn cấp SOS: Kêu còi ngay lập tức
+  pinMode(ADC_PIN, INPUT);              // Chân đo pin qua cầu phân áp
 
   Serial.println("\n========================================================");
   Serial.println("   KHOI DONG GAY THONG MINH (SMART CANE HARDWARE)");
   Serial.println("   - BLE: App Phone & GPS dinh vi");
   Serial.println("   - MPU6050: Phat hien te nga (SDA: 8, SCL: 9)");
   Serial.println("   - Module coi: GPIO 4");
+  Serial.println("   - Nut SOS khan cap: GPIO 7 (An la keu coi ngay)");
+  Serial.println("   - Nut tat bao dong: GPIO 0 (Nut BOOT tren ESP32)");
   Serial.println("   - Che do: Coi keu vinh vien den khi bam nut BOOT");
   Serial.println("========================================================");
 
@@ -184,6 +210,15 @@ void setup() {
   pCharacteristicFall->setCallbacks(new FallCharCallbacks());
   pCharacteristicFall->setValue("0"); // Mặc định là "0" (bình thường, chưa ngã)
 
+  // Tạo đặc tính BLE gửi % pin về App (mỗi 30 giây)
+  pCharacteristicBattery = pService->createCharacteristic(
+                      BLE_CHARACTERISTIC_BATTERY,
+                      BLECharacteristic::PROPERTY_READ   |
+                      BLECharacteristic::PROPERTY_NOTIFY
+                    );
+  pCharacteristicBattery->addDescriptor(new BLE2902());
+  pCharacteristicBattery->setValue("100"); // Khởi tạo = 100%
+
   pService->start();
   
   BLEAdvertising *pAdvertising = BLEDevice::getAdvertising();
@@ -212,15 +247,49 @@ void loop() {
   }
 
   // 2. NÚT BẤM BOOT (GPIO 0): Người già bấm nút này để TẮT BÁO ĐỘNG HỦY NGÃ
-  if (digitalRead(0) == LOW) {
+  if (digitalRead(CANCEL_BTN_PIN) == LOW) {
     delay(50); // Chống dội phím
-    if (digitalRead(0) == LOW) {
+    if (digitalRead(CANCEL_BTN_PIN) == LOW) {
       if (isFallDetected || isBuzzerSounding) {
         Serial.println("[NUT BAM] Nguoi dung da bam nut tat bao dong tren gay!");
         resetFallAlarm();
-        while (digitalRead(0) == LOW) {
+        while (digitalRead(CANCEL_BTN_PIN) == LOW) {
           delay(10); // Chờ nhả nút
         }
+      }
+    }
+  }
+
+  // 2B. NÚT BẤM KHẨN CẤP SOS (GPIO 7): Khi ấn thì SẼ KÊU CÒI NGAY LẬP TỨC (Ấn lại để TẮT CÒI)
+  if (digitalRead(SOS_BUTTON_PIN) == LOW) {
+    delay(50); // Chống dội phím (debounce)
+    if (digitalRead(SOS_BUTTON_PIN) == LOW) {
+      if (!isBuzzerSounding) {
+        Serial.println("\n[SOS KHAN CAP] NGUOI DUNG AN NUT SOS (GPIO 7)!");
+        Serial.println(">> KICH HOAT COI HU VA GUI CANH BAO NGAY LAP TUC!\n");
+
+        isFallDetected = true;
+        isBuzzerSounding = true;
+        buzzerStartTime = millis();
+
+        // Bật còi và motor rung ngay lập tức
+        buzzerOn();
+        digitalWrite(VIBRATOR_PIN, HIGH);
+
+        // Bắn tín hiệu SOS lên ứng dụng điện thoại qua Bluetooth BLE
+        if (deviceConnected && pCharacteristicFall != NULL) {
+          pCharacteristicFall->setValue("1");
+          pCharacteristicFall->notify();
+          Serial.println("[BLE] Da ban tin hieu SOS khan cap len App!");
+        }
+      } else {
+        // Nếu còi đang hú mà ấn nút SOS -> TẮT CÒI VÀ HỦY BÁO ĐỘNG NGAY
+        Serial.println("\n[NUT SOS] Nguoi dung an lai nut SOS -> TAT COI VA HUY BAO DONG!");
+        resetFallAlarm();
+      }
+      // Chờ nhả nút để tránh kích hoạt liên tục khi giữ phím
+      while (digitalRead(SOS_BUTTON_PIN) == LOW) {
+        delay(10);
       }
     }
   }
@@ -325,12 +394,17 @@ void loop() {
     bool isCurrentObstacle = (distance >= OBSTACLE_DISTANCE_MIN_CM && distance < OBSTACLE_DISTANCE_MAX_CM);
 
     if (isCurrentObstacle) {
-      digitalWrite(VIBRATOR_PIN, HIGH);
+      // Rung theo nhịp: 1s rung (0 - 999ms), 1s nghỉ (1000 - 1999ms)
+      if ((millis() % 2000) < 1000) {
+        digitalWrite(VIBRATOR_PIN, HIGH);
+      } else {
+        digitalWrite(VIBRATOR_PIN, LOW);
+      }
 
       if (!wasObstacle) {
         Serial.print("CO VAT CAN! Khoang cach: ");
         Serial.print(distance, 1);
-        Serial.println(" cm (Dang rung canh bao...)");
+        Serial.println(" cm (Dang rung theo nhip: 1s rung - 1s nghi...)");
         wasObstacle = true;
       }
     } 
@@ -345,4 +419,19 @@ void loop() {
   }
 
   delay(50); // Tốc độ quét 20 lần/giây
+
+  // 7. Đọc và gửi % pin qua BLE mỗi 30 giây
+  static unsigned long lastBatteryTime = 0;
+  if (millis() - lastBatteryTime >= 30000UL) {
+    lastBatteryTime = millis();
+    int pct = getBatteryPercent();
+    if (deviceConnected && pCharacteristicBattery != NULL) {
+      String batStr = String(pct);
+      pCharacteristicBattery->setValue(batStr.c_str());
+      pCharacteristicBattery->notify();
+    }
+    Serial.print("[PIN] Dung luong pin: ");
+    Serial.print(pct);
+    Serial.println("%");
+  }
 }
