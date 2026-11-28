@@ -1,0 +1,18 @@
+Added Component: Designator=U?(SOP127P600X165-9N)
+Add component (AddParameter): Name = "Check_prices"; Value = "https://www.snapeda.com/parts/IP5306/Injoinic/view-part/?ref=eda"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "MF"; Value = "Injoinic"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "MP"; Value = "IP5306"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Package"; Value = "SOIC-4 INJOINIC"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "SnapEDA_Link"; Value = "https://www.snapeda.com/parts/IP5306/Injoinic/view-part/?ref=snap"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Value"; Value = ""; VariantName = "[No Variations]"
+Added Component: Designator=U?(XCVR_HC-SR04)
+Add component (AddParameter): Name = "Availability"; Value = "Unavailable"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "MF"; Value = ""; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "MP"; Value = "HC-SR04"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Package"; Value = "None"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Price"; Value = "None"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Value"; Value = ""; VariantName = "[No Variations]"
+Added Member To Class: ClassName=Sheet1 Member=Component J? 2340901-1
+Added Member To Class: ClassName=Sheet1 Member=Component U? IP5306
+Added Member To Class: ClassName=Sheet1 Member=Component U? HC-SR04
+Added Member To Class: ClassName=Sheet1 Member=Component U? ESP32-S3-WROOM-1-N16R2

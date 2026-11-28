@@ -1,0 +1,29 @@
+Removed Pin From Net: NetName=NetBT3_2 Pin=U1-3
+Removed Pin From Net: NetName=NetBT2_2 Pin=U1-27
+Added Component: Designator=R13(tro smd 0805)
+Add component (AddParameter): Name = "Chung_Loai"; Value = "Dán"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Don_Vi"; Value = "Con"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Kieu_Chan"; Value = ""; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Ma_Hang"; Value = "MH005231"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "So_Chan"; Value = "2"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Ten_Linh_Kien"; Value = "Tr? 0805 5% 1.2k"; VariantName = "[No Variations]"
+Added Component: Designator=R14(tro smd 0805)
+Add component (AddParameter): Name = "Chung_Loai"; Value = "Dán"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Don_Vi"; Value = "Con"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Kieu_Chan"; Value = ""; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Ma_Hang"; Value = "MH005231"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "So_Chan"; Value = "2"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Ten_Linh_Kien"; Value = "Tr? 0805 5% 1.2k"; VariantName = "[No Variations]"
+Added Pin To Net: NetName=NetC7_1 Pin=J1-A4/B9
+Added Pin To Net: NetName=NetC7_1 Pin=J1-B4/AP
+Added Pin To Net: NetName=NetBT2_2 Pin=R13-1
+Added Pin To Net: NetName=NetAMS1_2 Pin=R13-2
+Added Pin To Net: NetName=NetBT3_2 Pin=R14-1
+Added Pin To Net: NetName=NetAMS1_2 Pin=R14-2
+Added Pin To Net: NetName=NetAMS1_2 Pin=U1-2
+Added Pin To Net: NetName=NetBT2_2 Pin=U1-3
+Added Pin To Net: NetName=NetBT3_2 Pin=U1-27
+Change Net Name : Old Net Name=NetAMS1_2 New Net Name=VCC
+Change Net Name : Old Net Name=NetC7_1 New Net Name=+5
+Added Member To Class: ClassName=Sheet1 Member=Component R13 1.2k
+Added Member To Class: ClassName=Sheet1 Member=Component R14 1.2k

@@ -1,0 +1,15 @@
+Removed Pin From Net: NetName=GND Pin=J3-2
+Removed Member From Class: ClassName=Sheet1 Member=J3
+Change Component Designator: OldDesignator=JP6 NewDesignator=Pin
+Added Component: Designator=Pin1(JP 1x2 DT)
+Add component (AddParameter): Name = "Chung_Loai"; Value = "C?m"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Don_Vi"; Value = "Con"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Ghi_Chu"; Value = ""; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Kieu_Chan"; Value = ""; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Ma_Hang"; Value = "MH000903"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Ten_Linh_Kien"; Value = "Jump Ðon Ð?c 2.54MM 1x40P Th?ng 11MM"; VariantName = "[No Variations]"
+Added Pin To Net: NetName=GND Pin=Pin1-2
+Added Pin To Net: NetName=NetPin1_1 Pin=Pin1-1
+Added Pin To Net: NetName=NetPin1_1 Pin=X1-6
+Added Net: Name=NetPin1_1
+Added Member To Class: ClassName=Sheet1 Member=Component Pin1 JP 1x2 2.54

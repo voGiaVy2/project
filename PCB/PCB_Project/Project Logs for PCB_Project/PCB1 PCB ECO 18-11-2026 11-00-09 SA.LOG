@@ -1,0 +1,19 @@
+Removed Pin From Net: NetName=NetD3_1 Pin=R11-2
+Removed Pin From Net: NetName=NetD2_1 Pin=R12-2
+Removed Member From Class: ClassName=Sheet1 Member=R11
+Removed Member From Class: ClassName=Sheet1 Member=R12
+Change Component Designator: OldDesignator= 1 NewDesignator=1
+Change Component Designator: OldDesignator= 2 NewDesignator=2
+Change Component Designator: OldDesignator= 3 NewDesignator=3
+Change Component Designator: OldDesignator= 4 NewDesignator=4
+Change Component Designator: OldDesignator= 5 NewDesignator=5
+Change Component Designator: OldDesignator= 6 NewDesignator=6
+Added Pin To Net: NetName=NetD3_1 Pin=X1-13
+Added Pin To Net: NetName=NetD2_1 Pin=X1-14
+Added Member To Class: ClassName=Sheet1 Member=Component 1 102
+Added Member To Class: ClassName=Sheet1 Member=Component 2 102
+Added Member To Class: ClassName=Sheet1 Member=Component 3 102
+Added Member To Class: ClassName=Sheet1 Member=Component 4 102
+Added Member To Class: ClassName=Sheet1 Member=Component 5 102
+Added Member To Class: ClassName=Sheet1 Member=Component 6 102
+Added Member To Class: ClassName=Sheet1 Member=Component X1 ESP32-S3-WROOM-1-N16R8

@@ -36,16 +36,18 @@ jobs:
       - name: Build APK Release
         run: |
           cd DH/smart_cane
-          flutter build apk --release
+          flutter build apk --release --no-tree-shake-icons
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: SmartCane-Release-APK
           path: DH/smart_cane/build/app/outputs/flutter-apk/app-release.apk
 
       - name: Create or Update GitHub Release
         uses: softprops/action-gh-release@v2
+        if: success()
         with:
           tag_name: v1.0.1
           name: "Smart Cane App v1.0.1 (Bản Có Đo Pin & Tắt Còi)"

@@ -8,9 +8,7 @@ plugins {
 
 android {
     namespace = "com.example.smart_cane"
-    compileSdk = 35
-    compileSdkVersion = "android-35"
-    ndkVersion = "25.1.8937393"
+    compileSdk = 34
 
     compileOptions {
         coreLibraryDesugaringEnabled true

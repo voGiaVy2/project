@@ -1,0 +1,14 @@
+Added Component: Designator=D1(DIODE SOD-123)
+Added Component: Designator=D2(DIODE SOD-123)
+Added Component: Designator=D3(DIODE SOD-123)
+Added Pin To Net: NetName=+5 Pin=D1-1
+Added Pin To Net: NetName=GND Pin=D1-2
+Added Pin To Net: NetName=NetJ1_A6 Pin=D2-1
+Added Pin To Net: NetName=GND Pin=D2-2
+Added Pin To Net: NetName=NetJ1_A7 Pin=D3-1
+Added Pin To Net: NetName=GND Pin=D3-2
+Change Net Name : Old Net Name=NetJ1_A6 New Net Name=NetD2_1
+Change Net Name : Old Net Name=NetJ1_A7 New Net Name=NetD3_1
+Added Member To Class: ClassName=Sheet1 Member=Component D1 P6KE36CA
+Added Member To Class: ClassName=Sheet1 Member=Component D2 P6KE36CA
+Added Member To Class: ClassName=Sheet1 Member=Component D3 P6KE36CA
