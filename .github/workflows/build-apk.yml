@@ -35,7 +35,12 @@ jobs:
 
       - name: Build APK Release
         run: |
-          cd DH/smart_cane
+          cd DH/smart_cane/android
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper --gradle-version 8.3
+          fi
+          chmod +x ./gradlew
+          cd ..
           flutter build apk --release --no-tree-shake-icons
 
       - name: Upload Artifact
